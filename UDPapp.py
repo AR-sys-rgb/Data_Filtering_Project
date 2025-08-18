@@ -1,8 +1,8 @@
 import argparse
 from scapy.all import rdpcap, wrpcap
-from scapy.layers.inet import IP,UDP
+from scapy.layers.inet import IP, UDP
 from collections import defaultdict
-import SinglePacketsRemove as sp
+import SinglePacketsRemove as Sp
 
 class UDPfiltering:
     def __init__(self, input_pcap, captured_path, filtered_path):
@@ -10,7 +10,7 @@ class UDPfiltering:
         self.captured_file = captured_path
         self.filtered_file = filtered_path
 
-    def tcp_packets(self):
+    def udp_packets(self):
         """
             Loads only UDP packets excluding TCP AND QUIC protocols.
             Removes single packets
@@ -19,7 +19,7 @@ class UDPfiltering:
         udp_packets = [pkt for pkt in packets if pkt.haslayer("IP") and pkt.haslayer("UDP") and pkt[UDP].sport != 443 and pkt[UDP].dport != 443]
 
         #creating object for class SinglePacketsRemoval
-        udp_packets = sp.SinglePacketsRemoval(udp_packets)
+        udp_packets = Sp.SinglePacketsRemoval(udp_packets)
 
         #method to remove single packets
         self.udp_non_single_packets = udp_packets.removeSinglePackets()
@@ -103,19 +103,14 @@ class UDPfiltering:
         #write the filtered packets list in specified file path
         wrpcap(self.filtered_file,self.filtered_packet)
 
-if __name__ == "__main__":
+input_pcap_file_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\iphone 7.pcap"
+captured_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\iphone 7 C.pcap"
+filtered_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\iphone 7 F.pcap"
 
-    parser = argparse.ArgumentParser(description="Process a PCAP file and extract filtered UDP flows")
-    parser.add_argument("input_pcap_file_path", help="Path to the input PCAP file")
-    parser.add_argument("captured_packets_path", help="Path to save the captured UDP packets (≤ 2MB)")
-    parser.add_argument("filtered_packets_path", help="Path to save the filtered UDP flows (100KB–1MB)")
-    args = parser.parse_args()
-
-    args = parser.parse_args()
-    udp = UDPfiltering(args.input_pcap_file_path, args.captured_packets_path, args.filtered_packets_path)
-    udp.tcp_packets()
-    udp.udpCapturing()
-    udp.udpFiltering()
+udpfiltering = UDPfiltering(input_pcap_file_path, captured_packets_path, filtered_packets_path)
+udpfiltering.udp_packets()
+udpfiltering.udpCapturing()
+udpfiltering.udpFiltering()
 
 
 
