@@ -103,9 +103,9 @@ class UDPfiltering:
         #write the filtered packets list in specified file path
         wrpcap(self.filtered_file,self.filtered_packet)
 
-input_pcap_file_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\iphone 7.pcap"
-captured_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\iphone 7 C.pcap"
-filtered_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\iphone 7 F.pcap"
+input_pcap_file_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\ipad 9.pcap"
+captured_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\ipad 9 C.pcap"
+filtered_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\ipad 9 F.pcap"
 
 udpfiltering = UDPfiltering(input_pcap_file_path, captured_packets_path, filtered_packets_path)
 udpfiltering.udp_packets()
