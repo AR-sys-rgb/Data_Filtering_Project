@@ -41,8 +41,6 @@ class Tcpfiltering:
                         if http and https:
                                 continue
                         if http:
-                                if https:
-                                        continue
                                 if flow_size > max_size:
                                         continue
                                 if total_file_size + flow_size > max_size:
@@ -50,8 +48,7 @@ class Tcpfiltering:
                                 self.captured_packets.extend(packet_list)
                                 total_file_size += flow_size
                         if https:
-                                if http:
-                                        continue
+
                                 if flow_size > max_size:
                                         continue
                                 if total_file_size + flow_size > max_size:
@@ -62,8 +59,8 @@ class Tcpfiltering:
 
                 wrpcap(self.captured_file_path,self.captured_packets)
 
-input_pcap_file_path = "C:\\Users\\Gowthami\\Desktop\\Project\\yandex\\Moto g64.pcap"
-captured_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\yandex\\Moto g64 C.pcap"
+input_pcap_file_path = "C:\\Users\\Gowthami\\Desktop\\Project\\firefox\\ipad 9.pcap"
+captured_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\firefox\\ipad 9 C.pcap"
 
 tcpfiltering = Tcpfiltering(input_pcap_file_path,captured_packets_path)
 tcpfiltering.tcp_packets()
