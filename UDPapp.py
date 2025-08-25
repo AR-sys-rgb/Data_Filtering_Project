@@ -61,9 +61,8 @@ class UDPfiltering:
                 continue
             if total_file_size+flow_size > max_size:
                 continue
-
             #if flow size lesser than 2Mb add to list
-            self.captured_packets .extend(packets_list)
+            self.captured_packets.extend(packets_list)
             total_file_size += flow_size
 
         #write the captured packets list in specified file path
@@ -99,13 +98,16 @@ class UDPfiltering:
             if 100_000 < flow_size < 1_000_000:
                 self.filtered_packet.extend(packets_list)
                 break
+            if not self.filtered_packet:
+                print("No valid flows found for filtering. Exiting without writing file.")
+                return
 
         #write the filtered packets list in specified file path
         wrpcap(self.filtered_file,self.filtered_packet)
 
-input_pcap_file_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\ipad 9.pcap"
-captured_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\ipad 9 C.pcap"
-filtered_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\ipad 9 F.pcap"
+input_pcap_file_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\Moto g64.pcap"
+captured_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\Moto g64 C.pcap"
+filtered_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\Moto g64 F.pcap"
 
 udpfiltering = UDPfiltering(input_pcap_file_path, captured_packets_path, filtered_packets_path)
 udpfiltering.udp_packets()

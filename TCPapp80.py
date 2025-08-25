@@ -31,40 +31,33 @@ class Tcpfiltering:
                 self.captured_packets = []
 
                 for ip_address, packet_list in self.flow_pairs.items():
-                        packet_length = [len(pkt) for pkt in packet_list]
-                        flow_size = sum(packet_length)
+                        flow_size = sum([len(pkt) for pkt in packet_list])
                         src_port = ip_address[0][1]
                         dst_port = ip_address[1][1]
                         http = (src_port == 80 or dst_port == 80)
                         https = (src_port == 443 or dst_port == 443)
-
-                        if http and https:
+                        if total_file_size + flow_size > max_size:
+                                if https:
+                                        continue
+                        if flow_size > max_size:
                                 continue
-                        if http:
-                                if flow_size > max_size:
-                                        continue
-                                if total_file_size + flow_size > max_size:
-                                        continue
-                                self.captured_packets.extend(packet_list)
-                                total_file_size += flow_size
-                        if https:
 
-                                if flow_size > max_size:
-                                        continue
-                                if total_file_size + flow_size > max_size:
-                                        continue
-
-                                self.captured_packets.extend(packet_list)
-                                total_file_size += flow_size
-
+                        self.captured_packets.extend(packet_list)
+                        total_file_size += flow_size
                 wrpcap(self.captured_file_path,self.captured_packets)
 
-input_pcap_file_path = "C:\\Users\\Gowthami\\Desktop\\Project\\firefox\\ipad 9.pcap"
-captured_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\firefox\\ipad 9 C.pcap"
+input_pcap_file_path = "C:\\Users\\Gowthami\\Desktop\\Project\\yandex\\Moto g64.pcap"
+captured_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\yandex\\Moto g64 C.pcap"
 
 tcpfiltering = Tcpfiltering(input_pcap_file_path,captured_packets_path)
 tcpfiltering.tcp_packets()
 tcpfiltering.tcpCapturing()
+
+
+
+
+# total_file_size += flow_size
+
 
 
 
