@@ -49,26 +49,23 @@ class Tcpfiltering:
                                 if 80 in (src_port, dst_port):
                                         continue
                                 for packet in self.TCP_non_single_packets:
-                                        src_ip = packet[IP].src
-                                        dst_ip = packet[IP].dst
-
-                                        src_port = packet[TCP].sport
-                                        dst_port = packet[TCP].dport
-                                        ip_pairs = tuple(sorted([(src_ip, src_port), (dst_ip, dst_port)]))
-
                                         if packet.haslayer(TLSClientHello):
+                                                src_ip = packet[IP].src
+                                                dst_ip = packet[IP].dst
+
+                                                src_port = packet[TCP].sport
+                                                dst_port = packet[TCP].dport
+                                                ip_pairs = tuple(sorted([(src_ip, src_port), (dst_ip, dst_port)]))
                                                 SNI_serverName_list = packet[TLSClientHello].servernames
                                                 for sni in SNI_serverName_list:
                                                         if isinstance(sni.servername, bytes):
                                                                 hostname = sni.servername.decode()
                                                                 self.sni_flow_pairs[ip_pairs].append(hostname)
-                                                                pattern = re.compile(r"soop", re.IGNORECASE)
+                                                                app_name = input("Enter something: ")
+                                                                pattern = re.compile(re.escape(app_name),re.IGNORECASE)
                                                                 for ip_ports,host_names in self.sni_flow_pairs.items():
                                                                         if not any(pattern.search(names)for names in host_names):
                                                                                 continue
-
-
-
 
                                 self.captured_packets443.extend(packets_list)
                         self.total_file_size += flow_size
