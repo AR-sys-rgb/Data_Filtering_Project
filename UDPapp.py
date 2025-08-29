@@ -98,9 +98,9 @@ class UDPfiltering:
             if 100_000 < flow_size < 1_000_000:
                 self.filtered_packet.extend(packets_list)
                 break
-            if not self.filtered_packet:
-                print("No valid flows found for filtering. Exiting without writing file.")
-                return
+            # if not self.filtered_packet:
+            #     print("No valid flows found for filtering. Exiting without writing file.")
+            #     return
 
         #write the filtered packets list in specified file path
         wrpcap(self.filtered_file,self.filtered_packet)
