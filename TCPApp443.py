@@ -1,6 +1,8 @@
 from scapy.all import rdpcap, wrpcap,Raw
 from scapy.layers.inet import IP,TCP
-from scapy_ssl_tls.ssl_tls import TLS, TLSClientHello
+# from scapy_ssl_tls.ssl_tls import TLS, TLSClientHello
+from scapy.layers.tls.all import *
+
 import SinglePacketsRemove as Sp
 from collections import defaultdict
 import ssl
@@ -48,6 +50,7 @@ class Tcpfiltering:
                         if self.total_file_size + flow_size > max_size:
                                 if 80 in (src_port, dst_port):
                                         continue
+                                
                                 for packet in self.TCP_non_single_packets:
                                         if packet.haslayer(TLSClientHello):
                                                 src_ip = packet[IP].src
@@ -66,7 +69,6 @@ class Tcpfiltering:
                                                                 for ip_ports,host_names in self.sni_flow_pairs.items():
                                                                         if not any(pattern.search(names)for names in host_names):
                                                                                 continue
-
                                 self.captured_packets443.extend(packets_list)
                         self.total_file_size += flow_size
                 wrpcap(self.captured_file_path, self.captured_packets443)
