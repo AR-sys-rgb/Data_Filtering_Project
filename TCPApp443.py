@@ -1,6 +1,6 @@
 from scapy.all import rdpcap, wrpcap,Raw
 from scapy.layers.inet import IP,TCP
-from scapy.layers.tls.all import *
+from scapy.layers.tls.all import TLSClientHello
 import SinglePacketsRemove as Sp
 from collections import defaultdict
 import ssl
@@ -43,18 +43,18 @@ class Tcpfiltering:
                 app_name = input("Enter app name: ")
                 pattern = re.compile(re.escape(app_name), re.IGNORECASE)
                 for packet in self.captured_packets443:
-                        packet_length = len(packet)
                         if self.total_file_size < self.max_size:
                                 if packet.haslayer(TLSClientHello):
                                                 SNI_serverName = packet[TLSClientHello].servername
                                                 if isinstance(SNI_serverName,bytes):
                                                         hostname = SNI_serverName.decode()
                                                         if pattern.search(hostname):
-                                                                self.captured_packets.append(packet)
-                                                                self.total_file_size += packet_length
+                                                                packet_length = len(packet)
 
-                                                        if self.total_file_size >= self.max_size:
-                                                                        break
+                                                        if self.total_file_size + packet_length > self.max_size:
+                                                                continue
+                                                        self.captured_packets.append(packet)
+                                                        self.total_file_size += packet_length
 
                 wrpcap(self.captured_file_path, self.captured_packets)
 
