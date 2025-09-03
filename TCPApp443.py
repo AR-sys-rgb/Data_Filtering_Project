@@ -74,13 +74,12 @@ class Tcpfiltering:
                                 self.captured_packets443 = self.captured_packets
                 wrpcap(self.captured_file_path, self.captured_packets443)
 
-        def removetcpRelevantData(self):
+        def tcpRelevantData(self):
+                pass
 
 
-              
-
-input_pcap_file_path = "C:\\Users\\Gowthami\\Desktop\\Project\\amazon\\iphone 7.pcap"
-captured_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\amazon\\iphone 7 C.pcap"
+input_pcap_file_path = "C:\\Users\\Gowthami\\Desktop\\Project\\amazon\\ipad mini.pcap"
+captured_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\amazon\\ipad mini C.pcap"
 tcpfiltering = Tcpfiltering(input_pcap_file_path,captured_packets_path)
 tcpfiltering.toRemoveSinglePackets()
 tcpfiltering.toRemove80data()
