@@ -2,9 +2,9 @@ from scapy.all import rdpcap, wrpcap,Raw
 from scapy.layers.inet import IP,TCP
 from scapy.layers.tls.all import TLSClientHello
 import SinglePacketsRemove as Sp
-from collections import defaultdict
-import ssl
-import socket
+# from collections import defaultdict
+# import ssl
+# import socket
 import re
 
 class Tcpfiltering:
@@ -21,22 +21,25 @@ class Tcpfiltering:
                 self.max_size = 1_940_000
                 self.captured_packets = []
                 for packet in self.TCP_non_single_packets:
-                        packet_size = len(packet)
-                        if packet_size > self.max_size:
+                        self.packet_size = len(packet)
+
+                        if self.packet_size > self.max_size:
                                 continue
-                        if self.total_file_size + packet_size > self.max_size:
+                        if self.total_file_size + self.packet_size > self.max_size:
                                 if packet.haslayer(TCP):
                                         if packet[TCP].sport == 80 or packet[TCP].dport == 80:
                                                 continue
                         self.captured_packets.append(packet)
-                        self.total_file_size+=packet_size
+                        self.total_file_size += self.packet_size
+                wrpcap(self.captured_file_path, self.captured_packets)
+
         def toRemovetcpIrrelevantData(self):
                 self.total_file_size = 0
                 self.max_size = 1_940_000
                 self.captured_packets=[]
-                self.total_file_size = sum([len(pkt)for pkt in self.captured_packets443])
+                self.total_file_size = sum([len(pkt)for pkt in self.captured_packets])
                 if self.total_file_size < self.max_size:
-                        wrpcap(self.captured_file_path, self.captured_packets443)
+                        wrpcap(self.captured_file_path, self.captured_packets)
                         return
 
                 app_name = input("Enter app name: ")
