@@ -9,15 +9,12 @@ class UDPfiltering:
         self.input_pcap = input_pcap
         self.captured_file = captured_path
         self.filtered_file = filtered_path
-        self.min_size = 1_000_000
-        self.max_size = 2_000_000
         self.total_file_size = 0
         self.flow_pairs = defaultdict(list)
         self.udp_443_80_flows = []
         self.udp_high_port_flows = []
         self.tcp_flows = []
         self.capture_packets = []
-        self.filtered_packet = []
 
     def udp_packets(self):
         """
@@ -61,6 +58,7 @@ class UDPfiltering:
     def capture_udp_flows(self):
        min_size = 1_000_000
        max_size = 2_000_000
+
        for flow in self.udp_high_port_flows:
            flow_size = sum(len(pkt) for pkt in flow)
            if flow_size > max_size:
@@ -71,7 +69,14 @@ class UDPfiltering:
            self.total_file_size += flow_size
            if min_size < self.total_file_size <= max_size:
                wrpcap(self.captured_file, self.capture_packets)
-               self.udp_filtering()
+               self.captured_packet_flow = self.convert_packets_to_flows()
+               filtered_packet = []
+               for flow in self.captured_packet_flow.values():
+                   filtered_flow_size = sum(len(pkt) for pkt in flow)
+                   if 100_000 < filtered_flow_size <= min_size:
+                       filtered_packet.extend(flow)
+                       wrpcap(self.filtered_file, filtered_packet)
+                       break
                break
        if self.total_file_size < min_size:
            self.capture_80_443_flows()
@@ -88,7 +93,15 @@ class UDPfiltering:
             self.total_file_size += flow_size
             if min_size < self.total_file_size <= max_size:
                 wrpcap(self.captured_file, self.capture_packets)
-                self.udp_filtering()
+                self.captured_packet_flow = self.convert_packets_to_flows()
+                filtered_packet = []
+                for flow in self.captured_packet_flow.values():
+                    filtered_flow_size = sum(len(pkt) for pkt in flow)
+                    if 100_000 < filtered_flow_size <= min_size:
+                        filtered_packet.extend(flow)
+                        wrpcap(self.filtered_file, filtered_packet)
+                        break
+
                 break
         if self.total_file_size < min_size:
             self.capture_tcp_flows()
@@ -106,22 +119,37 @@ class UDPfiltering:
             self.total_file_size += flow_size
             if min_size < self.total_file_size <= max_size:
                 wrpcap(self.captured_file, self.capture_packets)
-                self.udp_filtering()
-                break
-    def udp_filtering(self):
-        for flow in self.capture_packets:
-            filtered_flow_size = sum(len(pkt) for pkt in flow)
-            if 100_000 < filtered_flow_size <= self.min_size:
-                self.filtered_packet.append(flow)
-                wrpcap(self.filtered_file, self.filtered_packet)
-                break
+                self.captured_packet_flow = self.convert_packets_to_flows()
+                filtered_packet = []
+                for flow in self.captured_packet_flow.values():
+                    filtered_flow_size = sum(len(pkt) for pkt in flow)
+                    if 100_000 < filtered_flow_size <= min_size:
+                        filtered_packet.extend(flow)
+                        wrpcap(self.filtered_file, filtered_packet)
+                        break
 
-input_pcap_file_path = "C:\\Users\\Gowthami\\Desktop\\Project\\Among_Us1\\ipad mini.pcap"
-captured_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\Among_Us1\\ipad mini C.pcap"
-filtered_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\Among_Us1\\Moto g64 F.pcap"
+                break
+    def convert_packets_to_flows(self):
+        packet_flows = defaultdict(list)
+        for pkt in self.capture_packets:
+            if not pkt.haslayer(IP) or not pkt.haslayer(UDP):
+                continue
+            src_ip = pkt[IP].src
+            dst_ip = pkt[IP].dst
+            src_port = pkt[UDP].sport
+            dst_port = pkt[UDP].dport
+            if 443 in (src_port, dst_port) or 80 in (src_port, dst_port):
+                continue
+            ip_port = tuple(sorted([(src_ip, src_port), (dst_ip, dst_port)]))
+            packet_flows[ip_port].append(pkt)
+        return packet_flows
+
+input_pcap_file_path = "C:\\Users\\Gowthami\\Desktop\\Project\\vsee\\Moto_g64.pcap"
+captured_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\vsee\\Moto_g64 C.pcap"
+filtered_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\vsee\\Moto_g64 F.pcap"
 
 udpfiltering = UDPfiltering(input_pcap_file_path, captured_packets_path, filtered_packets_path)
-quit = udpfiltering.udp_packets()
+udpfiltering.udp_packets()
 udpfiltering.captureFlows()
 udpfiltering.capture_udp_flows()
 
