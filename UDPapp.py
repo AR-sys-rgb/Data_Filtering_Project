@@ -21,6 +21,7 @@ class UDPfiltering:
             Loads only UDP packets excluding TCP AND QUIC protocols.
             Removes single packets
             """
+        min_size = 1_000_000
         packets = rdpcap(self.input_pcap)
         ip_packets = [pkt for pkt in packets if IP in pkt]
         udp_tcp_packets = [pkt for pkt in ip_packets if TCP in pkt or UDP in pkt]
@@ -29,22 +30,31 @@ class UDPfiltering:
         #method to remove single packets
         self.non_single_packets = udp_packets.removeSinglePackets()
         wrpcap(self.captured_file, self.non_single_packets)
+        self.captured_packet_flow = self.convert_packets_to_flows()
+        filtered_packet = []
+        for flow in self.captured_packet_flow.values():
+            filtered_flow_size = sum(len(pkt) for pkt in flow)
+            if 100_000 < filtered_flow_size <= min_size:
+                filtered_packet.extend(flow)
+                wrpcap(self.filtered_file, filtered_packet)
+                break
+        if self.total_file_size < min_size:
 
-        for packet in self.non_single_packets:
-            if packet.haslayer(IP):
-                src_ip = packet[IP].src
-                dst_ip = packet[IP].dst
-            if packet.haslayer(UDP):
-                src_port = packet[UDP].sport
-                dst_port = packet[UDP].dport
-            elif packet.haslayer(TCP):
-                src_port = packet[TCP].sport
-                dst_port = packet[TCP].dport
-            else:
-                continue
-            ip_port_pairs = tuple(sorted([(src_ip, src_port),(dst_ip, dst_port)]))
-            #append the udp packets into a default dictionary
-            self.flow_pairs[ip_port_pairs].append(packet)
+            for packet in self.non_single_packets:
+                if packet.haslayer(IP):
+                    src_ip = packet[IP].src
+                    dst_ip = packet[IP].dst
+                if packet.haslayer(UDP):
+                    src_port = packet[UDP].sport
+                    dst_port = packet[UDP].dport
+                elif packet.haslayer(TCP):
+                    src_port = packet[TCP].sport
+                    dst_port = packet[TCP].dport
+                else:
+                    continue
+                ip_port_pairs = tuple(sorted([(src_ip, src_port),(dst_ip, dst_port)]))
+                #append the udp packets into a default dictionary
+                self.flow_pairs[ip_port_pairs].append(packet)
     def captureFlows(self):
         for ip_ports,packets_list in self.flow_pairs.items():
             ports = [ip_ports[0][1],ip_ports[1][1]]
@@ -55,6 +65,7 @@ class UDPfiltering:
                     self.udp_high_port_flows.append(packets_list)
             elif all(pkt.haslayer(TCP) for pkt in packets_list):
                 self.tcp_flows.append(packets_list)
+        self.udp_high_port_flows.sort(key = lambda flow : sum(len(pkt)for pkt in flow))
     def capture_udp_flows(self):
        min_size = 1_000_000
        max_size = 2_000_000
@@ -127,7 +138,6 @@ class UDPfiltering:
                         filtered_packet.extend(flow)
                         wrpcap(self.filtered_file, filtered_packet)
                         break
-
                 break
     def convert_packets_to_flows(self):
         packet_flows = defaultdict(list)
@@ -144,9 +154,9 @@ class UDPfiltering:
             packet_flows[ip_port].append(pkt)
         return packet_flows
 
-input_pcap_file_path = "C:\\Users\\Gowthami\\Desktop\\Project\\vsee\\Moto_g64.pcap"
-captured_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\vsee\\Moto_g64 C.pcap"
-filtered_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\vsee\\Moto_g64 F.pcap"
+input_pcap_file_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\ipad 9.pcap"
+captured_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\ipad 9 C.pcap"
+filtered_packets_path = "C:\\Users\\Gowthami\\Desktop\\Project\\imo\\ipad 9 F.pcap"
 
 udpfiltering = UDPfiltering(input_pcap_file_path, captured_packets_path, filtered_packets_path)
 udpfiltering.udp_packets()
