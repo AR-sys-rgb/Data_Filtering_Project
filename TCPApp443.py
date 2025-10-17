@@ -31,7 +31,6 @@ class Tcp443filtering:
                 for packet in TCP_non_single_packets:
                         src,dst = packet[IP].src, packet[IP].dst
                         sport,dport = packet[TCP].sport, packet[TCP].dport
-
                         flow_key = tuple(sorted([(src, sport), (dst, dport)]))
                         self.flow_pairs[flow_key].append(packet)
                 print(f"Total TCP flows detected: {len(self.flow_pairs)}")
@@ -113,7 +112,7 @@ class Tcp443filtering:
                 print(f" Total TCP flows detected: {len(self.flow_pairs1)}")
         def extract_flows(self):
                 min_total = 100_000
-                max_total = 900_000
+                max_total = 1000_000
                 candidate = []
                 # Step 1: Find flows that match the app SNI
                 for key, flow in self.flow_pairs1.items():
@@ -191,9 +190,9 @@ class Tcp443filtering:
                 print("⚠️ No suitable combination of flows found that yields total between 100 KB and 900 KB.")
                 return
 
-input_pcap = "C:/Users/Gowthami/Desktop/Project/prime_video/ipad 9.pcap"
-captured_pcap = "C:/Users/Gowthami/Desktop/Project/prime_video/ipad 9 C.pcap"
-output_filtered_pcap = "C:/Users/Gowthami/Desktop/Project/prime_video/ipad 9 F.pcap"
+input_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/amazon_prime_video3/iphone 16e.pcap"
+captured_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/amazon_prime_video3/iphone 16e C.pcap"
+output_filtered_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/amazon_prime_video3/iphone 16e F.pcap"
 
 app_name = input("Enter the app name: ").strip()
 if not app_name:
