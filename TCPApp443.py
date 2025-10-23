@@ -56,7 +56,7 @@ class Tcp443filtering:
                                 return True
                 return False
         def capture_flows(self):
-                min_flow_size = 1_100_000
+                min_flow_size = 1_000_000
                 max_flow_size = 2_000_000
                 tcp_443_notAppData_flows = []
                 tcp_80_flows = []
@@ -78,10 +78,14 @@ class Tcp443filtering:
                         if self.capture_file_size(flow_list, min_flow_size, max_flow_size):
                                 break
         def capture_file_size(self, list_of_flows, min_size, max_size):
+                max_single_flow_size = 1_000_000
+
                 if self.filtering_complete:
                         return True
                 for flow in list_of_flows:
                         flow_size = sum(len(pkt) for pkt in flow)
+                        if flow_size > max_single_flow_size:
+                                continue
                         if self.total_file_size + flow_size > max_size:
                                 continue
                         self.capture_packets.extend(flow)
@@ -190,9 +194,9 @@ class Tcp443filtering:
                 print("⚠️ No suitable combination of flows found that yields total between 100 KB and 900 KB.")
                 return
 
-input_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/amazon_prime_video3/iphone 16e.pcap"
-captured_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/amazon_prime_video3/iphone 16e C.pcap"
-output_filtered_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/amazon_prime_video3/iphone 16e F.pcap"
+input_pcap = "C:/Users/Gowthami/Desktop/Achana_October/Android_Device/brain_test1/Moto_g64.pcap"
+captured_pcap = "C:/Users/Gowthami/Desktop/Achana_October/Android_Device/brain_test1/Moto_g64 C.pcap"
+output_filtered_pcap = "C:/Users/Gowthami/Desktop/Achana_October/Android_Device/brain_test1/Moto_g64 F.pcap"
 
 app_name = input("Enter the app name: ").strip()
 if not app_name:

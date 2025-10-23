@@ -35,34 +35,38 @@ class Tcp80filtering:
             sport,dport = packet[TCP].sport, packet[TCP].dport
             ip_port_pairs = tuple(sorted([(src, sport), (dst, dport)]))
             self.flow_pairs[ip_port_pairs].append(packet)
-    def match_http_url(self, packet):
-        if not packet.haslayer(Raw):
+
+    def match_http_url(self, pkt):
+        if not pkt.haslayer(Raw):
             return False
         try:
-            payload = packet[Raw].load.decode(errors="ignore").lower()
-            host = re.search(r"host:\s*([^\r\n]+)", payload)
-            referer = re.search(r"referer:\s*([^\r\n]+)", payload)
-            request_line = re.search(r"(get|post|head|put|delete|options)\s+(\S+)", payload)
-            combined = " ".join([
-                host.group(1) if host else "",
-                referer.group(1) if referer else "",
-                request_line.group(2) if request_line else ""
-            ])
-            # Primary match on Host/Referer/Path
-            if self.domain_pattern.search(combined):
+            payload = pkt[Raw].load.decode(errors="ignore").lower()
+
+            # Host, Referer, Request path
+            host_match = re.search(r"host:\s*([^\r\n]+)", payload)
+            referer_match = re.search(r"referer:\s*([^\r\n]+)", payload)
+            request_match = re.search(r"(get|post|head|put|delete|options)\s+(\S+)", payload)
+
+            # Extract values safely
+            host_val = host_match.group(1).strip() if host_match else ""
+            referer_val = referer_match.group(1).strip() if referer_match else ""
+            path_val = request_match.group(2).strip() if request_match else ""
+
+            # Check if our domain appears in Host or Referer (most reliable)
+            if self.domain_pattern.search(host_val) or self.domain_pattern.search(referer_val):
                 return True
-            if self.domain_pattern.search(payload) and "firefox" in payload.lower():
+
+            # Fallback: match full payload for the URL (sometimes embedded in cookies, referrer chains)
+            if self.domain_pattern.search(payload):
                 return True
+
             return False
         except Exception as e:
-            print(f"[ERROR] match_http_url failed: {e}")
+            print(f"[WARN] HTTP URL match failed: {e}")
             return False
 
-        print(f"Total TCP flows detected: {len(self.flow_pairs)}")
-
-
     def capture_flows(self):
-        min_flow_size = 1_100_000
+        min_flow_size = 1_000_000
         max_flow_size = 2_000_000
         tcp_80_notAppData_flows = []
         tcp_443_flows = []
@@ -71,7 +75,9 @@ class Tcp80filtering:
         for ip_port, pkt_list in self.flow_pairs.items():
             ports = [ip_port[0][1], ip_port[1][1]]
 
-            if any(self.match_http_url(pkt) for pkt in pkt_list):
+            # Only check first 5 packets of the flow for app identification
+            if any(self.match_http_url(pkt) for pkt in pkt_list[:5]):
+
                 self.tcp_80_appData_flows.append(pkt_list)
                 self.tcp_80_appData_flow_keys.add(ip_port)
             elif 80 in ports:
@@ -85,10 +91,14 @@ class Tcp80filtering:
                 break
 
     def capture_file_size(self, list_of_flows, min_size, max_size):
+        max_single_flow_size = 1_000_000
+
         if self.filtering_complete:
             return True
         for flow in list_of_flows:
             flow_size = sum(len(pkt) for pkt in flow)
+            if flow_size > max_single_flow_size:
+                continue
             if self.total_file_size + flow_size > max_size:
                 continue
             self.capture_packets.extend(flow)
@@ -120,89 +130,56 @@ class Tcp80filtering:
         print(f" Total TCP flows detected: {len(self.flow_pairs1)}")
 
     def extract_flows(self):
-        min_total = 100_000
-        max_total = 1000_000
-        candidate = []
-        # Step 1: Find flows that match the app SNI
+        min_total = 100_000  # 100 KB
+        max_total = 1_000_000  # 1000 KB
+        app_flows = []
+
+        print("\n🔍 Scanning captured flows for app data on TCP port 80 (Host match)...")
+
+        # Step 1 — Filter only port 80 flows that match app domain via Host header
         for key, flow in self.flow_pairs1.items():
-            if any(self.match_http_url(pkt) for pkt in flow):
-                size = sum(len(pkt) for pkt in flow)
-                candidate.append((key, size, flow))
+            ports = [key[0][1], key[1][1]]
+            if 80 not in ports:
+                continue
 
-        if not candidate:
-            print("No flows matched the sni")
-            return
-        sizes = [sz for _, sz, _ in candidate]
-        print(
-            f"Found {len(candidate)} candidate flows. Sizes (KB): min = {min(sizes) / 1000:.1f}, max = {max(sizes) / 1000:.1f}, avg = {sum(sizes) / len(sizes) / 1000:.1f}")
-        single_in_range = [(k, s, f) for (k, s, f) in candidate if min_total <= s <= max_total]
-        if single_in_range:
-            # pick the largest single flow (most useful)
-            best_single = max(single_in_range, key=lambda x: x[1])
-            key, size, flow = best_single
-            wrpcap(str(self.output_pcap), flow)
-            print(f"✅ Final filtered PCAP: {self.output_pcap} ({size / 1_000_000:.3f} MB, 1 flow)")
+            # Check if flow belongs to the target app domain
+            if any(self.match_http_url(pkt) for pkt in flow[:10]):  # only check first few packets
+                size = sum(len(p) for p in flow)
+                app_flows.append((key, size, flow))
+
+        if not app_flows:
+            print("❌ No app-related HTTP flows (port 80) found based on Host header.")
             return
 
-        # Filter out flows that are individually oversized (> MAX_TOTAL); they are strictly rejected
-        viable = [(k, s, f) for (k, s, f) in candidate if s <= max_total]
-        if not viable:
-            print(
-                f"⚠️ All candidate flows are > {max_total / 1000:.0f} KB. No suitable flows under {max_total / 1000:.0f} KB.")
+        # Log size statistics
+        sizes = [s for _, s, _ in app_flows]
+        print(f"✅ Found {len(app_flows)} app-data HTTP flows "
+              f"(min={min(sizes) / 1000:.1f} KB, max={max(sizes) / 1000:.1f} KB)")
+
+        # Step 2 — Choose only one flow: the largest within the range
+        valid_flows = [(k, s, f) for (k, s, f) in app_flows if min_total <= s <= max_total]
+
+        if not valid_flows:
+            # fallback: largest under max_total
+            valid_flows = [(k, s, f) for (k, s, f) in app_flows if s < max_total]
+
+        if not valid_flows:
+            print("❌ No app-data flow found under 1000 KB.")
             return
 
-        # 2) Try combinations of 2..max_flows to get total in [MIN_TOTAL, MAX_TOTAL].
-        # We'll search combinations by increasing combination size (prefer fewer flows),
-        # and within each size choose combination with maximal valid total.
-        best_combo = None  # (total_size, [(key,size,flow), ...])
-        for r in range(2, min(self.max_flows, len(viable)) + 1):
-            best_for_r = None  # (total_size, items)
-            # iterate combinations of length r
-            for combo in combinations(viable, r):
-                total = sum(item[1] for item in combo)
-                if min_total <= total <= max_total:
-                    if (best_for_r is None) or (total > best_for_r[0]):
-                        best_for_r = (total, combo)
-            if best_for_r:
-                # prefer the first r that yields a valid combination (fewer flows) with max total
-                best_combo = best_for_r
-                break
+        # Select the single best flow
+        key, size, flow = max(valid_flows, key=lambda x: x[1])
+        print(f"✅ Selected one app-data flow {key} ({size / 1000:.1f} KB)")
 
-        # 3) If no combo found with exact combination lengths up to max_flows,
-        # attempt greedy fallback: start from largest flows and add until <= MAX_TOTAL and >= MIN_TOTAL
-        if not best_combo:
-            # sort viable descending by size to try to reach MIN_TOTAL with fewer flows
-            viable_sorted = sorted(viable, key=lambda x: x[1], reverse=True)
-            for start_idx in range(len(viable_sorted)):
-                total = 0
-                chosen = []
-                for item in viable_sorted[start_idx:]:
-                    if total + item[1] <= max_total:
-                        chosen.append(item)
-                        total += item[1]
-                    if total >= min_total:
-                        break
-                if min_total <= total <= max_total and 1 < len(chosen) <= self.max_flows:
-                    best_combo = (total, tuple(chosen))
-                    break
-        if best_combo:
-            total_size, items = best_combo
-            # flatten flows' packets into one list
-            out_pkts = []
-            for (k, s, flow) in items:
-                print(f"✅ Selected flow {k} ({s / 1000:.1f} KB)")
-                out_pkts.extend(flow)
-            wrpcap(str(self.output_pcap), out_pkts)
-            print(f"✅ Final filtered PCAP: {self.output_pcap} ({total_size / 1_000_000:.3f} MB, {len(items)} flows)")
-            return
+        # Step 3 — Write this single flow to output PCAP
+        wrpcap(str(self.output_pcap), flow)
+        print(f"\n🎯 Final filtered PCAP written: {self.output_pcap} "
+              f"({size / 1_000_000:.2f} MB, 1 flow)")
 
-        # If we reached here: no single flow in range and no combination found
-        print("⚠️ No suitable combination of flows found that yields total between 100 KB and 900 KB.")
-        return
 
-input_pcap = "C:/Users/Gowthami/Desktop/Project/firefox/iphone 7.pcap"
-captured_pcap = "C:/Users/Gowthami/Desktop/Project/firefox/iphone 7 C.pcap"
-output_filtered_pcap = "C:/Users/Gowthami/Desktop/Project/firefox/iphone 7 F.pcap"
+input_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/firefox3/ipad 9.pcap"
+captured_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/firefox3/ipad 9 C.pcap"
+output_filtered_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/firefox3/ipad 9 F.pcap"
 
 app_name = input("Enter the app name: ").strip()
 if not app_name:
