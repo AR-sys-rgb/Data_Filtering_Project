@@ -62,10 +62,14 @@ class UDPfiltering:
         if self.total_file_size < min_flow_size:
             self.capture_file_size(tcp_flows, min_flow_size, max_flow_size)
     def capture_file_size(self, list_of_flows,min_size,max_size):
+        max_single_flow_size = 1_000_000
+
         if self.filtering_complete:
             return True
         for flow in list_of_flows:
             flow_size = sum(len(pkt) for pkt in flow)
+            if flow_size > max_single_flow_size:
+                continue
             if flow_size > max_size:
                 continue
             if self.total_file_size + flow_size > max_size:
@@ -81,7 +85,6 @@ class UDPfiltering:
             self.convert_packets_to_flows(self.capture_packets)
             return True
         return False
-
     def convert_packets_to_flows(self,packets):
         packets_to_flow_pairs = defaultdict(list)
         if self.filtering_complete:
@@ -103,7 +106,6 @@ class UDPfiltering:
         min_filtered_size = 100_000
         max_filtered_size = 1_000_000
         filtered_packet = []
-        filtered_file_size = 0
 
         for flow in flows_list:
             filtered_file_size = sum(len(pkt) for pkt in flow)
@@ -113,9 +115,11 @@ class UDPfiltering:
                 self.filtering_complete = True
                 return
 
-input_pcap_file_path = "C:/Users/Gowthami/Desktop/Project/imo/iphone SE.pcap"
-captured_packets_path = "C:/Users/Gowthami/Desktop/Project/imo/iphone SE C.pcap"
-filtered_packets_path = "C:/Users/Gowthami/Desktop/Project/imo/iphone SE F.pcap"
+        print("⚠ No enough flows found for filtered file.")
+
+input_pcap_file_path = "C:/Users/Gowthami/Desktop/Achana_October/iOS/imo3/ipad mini.pcap"
+captured_packets_path = "C:/Users/Gowthami/Desktop/Achana_October/iOS/imo3/ipad mini C.pcap"
+filtered_packets_path = "C:/Users/Gowthami/Desktop/Achana_October/iOS/imo3/ipad mini F.pcap"
 
 udpfiltering = UDPfiltering(input_pcap_file_path, captured_packets_path, filtered_packets_path)
 udpfiltering.process_packets_to_flows()
