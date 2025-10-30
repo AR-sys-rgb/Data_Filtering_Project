@@ -26,11 +26,6 @@ class Tcp443filtering:
                 self.tcp_443_appData_flow_keys = set()
         def process_packets_to_flows(self):
                 packets = rdpcap(str(self.input_pcap))
-                print(">>> Opening file:", repr(self.input_pcap))
-                import os
-                print("Exists?", os.path.exists(self.input_pcap))
-                print("Absolute path:", os.path.abspath(self.input_pcap))
-
                 TCP_packets = [pkt for pkt in packets if pkt.haslayer(IP) and pkt.haslayer(TCP)]
                 TCP_non_single_packets = Sp.SinglePacketsRemoval(TCP_packets).removeSinglePackets()
                 for packet in TCP_non_single_packets:
@@ -199,9 +194,9 @@ class Tcp443filtering:
                 print("⚠️ No suitable combination of flows found that yields total between 100 KB and 900 KB.")
                 return
 
-input_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/brawl_stars1/iphone 7.pcap"
-captured_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/brawl_stars1/iphone 7 C.pcap"
-output_filtered_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/brawl_stars1/iphone 7 F.pcap"
+input_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/airbnb7/iphone 16e.pcap"
+captured_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/airbnb7/iphone 16e C.pcap"
+output_filtered_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/airbnb7/iphone 16e F.pcap"
 
 app_name = input("Enter the app name: ").strip()
 if not app_name:
