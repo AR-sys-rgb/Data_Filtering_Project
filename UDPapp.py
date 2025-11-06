@@ -1,3 +1,9 @@
+import os
+import sys
+import json
+import csv
+import shutil
+import datetime
 from pathlib import Path
 from scapy.all import rdpcap, wrpcap
 from scapy.layers.inet import IP, UDP, TCP
@@ -116,13 +122,63 @@ class UDPfiltering:
                 return
 
         print("⚠ No enough flows found for filtered file.")
+def log_processing(row_data, log_file):
+    header = ["timestamp", "app_name", "platform", "input_pcap", "captured_pcap",
+              "filtered_pcap", "archive_path", "status"]
+    file_exists = log_file.exists()
+    with open(log_file, "a", newline="") as f:
+        writer = csv.writer(f)
+        if not file_exists:
+            writer.writerow(header)
+        writer.writerow(row_data)
 
-input_pcap_file_path = "C:/Users/Gowthami/Desktop/Achana_October/iOS/imo3/ipad mini.pcap"
-captured_packets_path = "C:/Users/Gowthami/Desktop/Achana_October/iOS/imo3/ipad mini C.pcap"
-filtered_packets_path = "C:/Users/Gowthami/Desktop/Achana_October/iOS/imo3/ipad mini F.pcap"
+if __name__ == "__main__":
+    base_dir = Path(r"/home/spirent/Documents/HTTPS/data/HTTPS/")
+    archive_dir = base_dir / "Archive"
+    logs_dir = base_dir / "logs"
+    logs_dir.mkdir(exist_ok=True)
+    today_str = datetime.datetime.now().strftime("%Y-%m-%d")
+    log_file = logs_dir / f"processing_log_{today_str}.csv"
+    sni_map_path = Path(r"/home/spirent/Documents/HTTPS/Scripts/udp_map.json")
 
-udpfiltering = UDPfiltering(input_pcap_file_path, captured_packets_path, filtered_packets_path)
-udpfiltering.process_packets_to_flows()
-udpfiltering.capture_flows()
+    with open(udp_map_path, "r") as f:
+        udp_map = json.load(f)
+
+    for pcap_file in base_dir.rglob("*.pcap"):
+        if "_filtered" in pcap_file.name or "_captured" in pcap_file.name or "Archive" in str(pcap_file):
+            continue
+
+        app_name = pcap_file.parents[1].name if len(pcap_file.parents) > 1 else "unknown"
+        platform = pcap_file.parent.name
+
+        output_folder = pcap_file.parent / today_str
+        output_folder.mkdir(parents=True, exist_ok=True)
+        captured_pcap = output_folder / f"{pcap_file.stem}_captured.pcap"
+        filtered_pcap = output_folder / f"{pcap_file.stem}_filtered.pcap"
+
+        print(f"\nProcessing {app_name.upper()} ({platform.upper()})  {pcap_file.name}")
+        try:
+
+            udpfiltering = UDPfiltering(pcap_file, captured_pcap, filtered_pcap)
+            udpfiltering.process_packets_to_flows()
+            udpfiltering.capture_flows()
+            archive_path = archive_dir / today_str / app_name / platform
+            archive_path.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(pcap_file), archive_path / pcap_file.name)
+            status = "Success"
+            print(f"Archived  {archive_path / pcap_file.name}")
+
+        except Exception as e:
+            status = f"Failed - {e}"
+            print(f"Error processing {pcap_file.name}: {e}")
+        finally:
+            log_row = [datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), app_name, platform,
+                       str(pcap_file), str(captured_pcap), str(filtered_pcap),
+                       str(archive_path if 'archive_path' in locals() else ''), status]
+            log_processing(log_row, log_file)
+
+    print(f"\nSucessfully completed filtering of {today_str} and Logs saved.")
+
+
 
 

@@ -1,10 +1,11 @@
+import re
+import os
 from scapy.all import rdpcap, wrpcap
 from scapy.layers.inet import IP,TCP
 from scapy.packet import Raw
 import SinglePacketsRemove as Sp
 from collections import defaultdict
-import re
-import os
+
 from itertools import combinations
 from pathlib import Path
 
@@ -209,9 +210,9 @@ class Tcp80filtering:
         print("⚠️ No suitable combination of flows found that yields total between 100 KB and 900 KB.")
         return
 
-input_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/yandex4/iphone 7.pcap"
-captured_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/yandex4/iphone 7 C.pcap"
-output_filtered_pcap = "C:/Users/Gowthami/Desktop/Achana_October/iOS/yandex4/iphone 7 F.pcap"
+input_pcap = "C:/Users/Gowthami/Desktop/Archana_November/iOS/jiosaavn1/iphone 16e.pcap"
+captured_pcap = "C:/Users/Gowthami/Desktop/Archana_November/iOS/jiosaavn1/iphone 16e C.pcap"
+filtered_pcap = "C:/Users/Gowthami/Desktop/Archana_November/iOS/jiosaavn1/iphone 16e F.pcap"
 
 app_name = input("Enter the app name: ").strip()
 if not app_name:
@@ -224,31 +225,8 @@ if not url:
 print(f"App Name: {app_name}")
 print(f"URL: {url}")
 
-tcpfiltering = Tcp80filtering(input_pcap, captured_pcap, output_filtered_pcap, app_name,url)
+tcpfiltering = Tcp80filtering(input_pcap, captured_pcap, filtered_pcap, app_name,url)
 tcpfiltering.process_packets_to_flows()
 tcpfiltering.capture_flows()
 tcpfiltering.convert_packets_to_flows()
 tcpfiltering.extract_flows()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
