@@ -14,9 +14,11 @@ class SinglePacketsRemoval:
             if pkt.haslayer(TCP):
                 src_port = pkt[TCP].sport
                 dst_port = pkt[TCP].dport
-            else:
+            elif pkt.haslayer(UDP):
                 src_port = pkt[UDP].sport
                 dst_port = pkt[UDP].dport
+            else:
+                continue
             ip_pairs = tuple(sorted([(src_ip, src_port), (dst_ip, dst_port)]))
             ip_port_pairs[ip_pairs].append(pkt)
 
